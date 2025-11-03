@@ -5,6 +5,7 @@ import OrbitsKit
 enum SortOrder {
     case ascending
     case descending
+    case dateDescending  // Most recent messages first
 }
 
 @MainActor
@@ -13,7 +14,7 @@ class AllContactsViewModel: ObservableObject {
     @Published var allTags: [Tag] = []
     @Published var personTags: [PersonTag] = []
     @Published var selectedTagIds: Set<UUID> = []
-    @Published var sortOrder: SortOrder = .ascending
+    @Published var sortOrder: SortOrder = .dateDescending  // Default to most recent first
     @Published var isLoading = false
     @Published var errorMessage: String?
     
@@ -59,15 +60,35 @@ class AllContactsViewModel: ObservableObject {
             }
         }
         
-        // Sort alphabetically
-        contacts.sort { person1, person2 in
-            let name1 = person1.displayName ?? person1.contactIdentifier
-            let name2 = person2.displayName ?? person2.contactIdentifier
-            
-            if sortOrder == .ascending {
-                return name1.localizedCaseInsensitiveCompare(name2) == .orderedAscending
-            } else {
-                return name1.localizedCaseInsensitiveCompare(name2) == .orderedDescending
+        // Sort by date or alphabetically
+        switch sortOrder {
+        case .dateDescending:
+            // Sort by most recent messages first
+            contacts.sort { person1, person2 in
+                if let date1 = person1.lastMessageAt, let date2 = person2.lastMessageAt {
+                    return date1 > date2  // Most recent first
+                } else if person1.lastMessageAt != nil {
+                    return true  // Person with message comes before person without
+                } else if person2.lastMessageAt != nil {
+                    return false
+                } else {
+                    // Both have no messages, sort alphabetically as fallback
+                    let name1 = person1.displayName ?? person1.contactIdentifier
+                    let name2 = person2.displayName ?? person2.contactIdentifier
+                    return name1.localizedCaseInsensitiveCompare(name2) == .orderedAscending
+                }
+            }
+        case .ascending, .descending:
+            // Sort alphabetically
+            contacts.sort { person1, person2 in
+                let name1 = person1.displayName ?? person1.contactIdentifier
+                let name2 = person2.displayName ?? person2.contactIdentifier
+                
+                if sortOrder == .ascending {
+                    return name1.localizedCaseInsensitiveCompare(name2) == .orderedAscending
+                } else {
+                    return name1.localizedCaseInsensitiveCompare(name2) == .orderedDescending
+                }
             }
         }
         

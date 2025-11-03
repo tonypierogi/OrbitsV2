@@ -12,6 +12,7 @@ struct MessageDatabaseService {
         let isGroup: Bool           // Whether this is a group chat
         let hasUnreadMessages: Bool  // True if has unread messages
         let lastMessageAt: Date?
+        let lastMessageText: String? // Text content of the last message
     }
     
     init() {
@@ -69,6 +70,7 @@ struct MessageDatabaseService {
         
         // Query to get all chats with unread status using hybrid approach
         // Checks both is_read flag and last_read_message_timestamp for comprehensive detection
+        // Also fetches the last message text using a correlated subquery
         let query = """
             WITH chat_unread_info AS (
                 SELECT 
@@ -95,6 +97,12 @@ struct MessageDatabaseService {
                 GROUP_CONCAT(DISTINCT h.id) as participants,
                 COUNT(DISTINCT h.id) as participant_count,
                 cui.last_message_date,
+                (SELECT m2.text 
+                 FROM message m2
+                 JOIN chat_message_join cmj2 ON m2.ROWID = cmj2.message_id
+                 WHERE cmj2.chat_id = cui.chat_rowid
+                 ORDER BY m2.date DESC
+                 LIMIT 1) as last_message_text,
                 cui.has_unread
             FROM chat_unread_info cui
             LEFT JOIN chat_handle_join chj ON cui.chat_rowid = chj.chat_id
@@ -134,8 +142,15 @@ struct MessageDatabaseService {
             // Get last message time (column 4)
             let lastMessageTime = sqlite3_column_double(statement, 4)
             
-            // Get unread status (column 5)
-            let hasUnread = Int(sqlite3_column_int(statement, 5))
+            // Get last message text (column 5)
+            let lastMessageText: String? = if sqlite3_column_type(statement, 5) != SQLITE_NULL {
+                String(cString: sqlite3_column_text(statement, 5))
+            } else {
+                nil
+            }
+            
+            // Get unread status (column 6)
+            let hasUnread = Int(sqlite3_column_int(statement, 6))
             
             // Convert Apple time to Date
             let lastMessageDate = lastMessageTime > 0 ? Self.appleTimeToDate(lastMessageTime) : nil
@@ -146,7 +161,8 @@ struct MessageDatabaseService {
                 displayName: displayName,
                 isGroup: isGroup,
                 hasUnreadMessages: hasUnread > 0,
-                lastMessageAt: lastMessageDate
+                lastMessageAt: lastMessageDate,
+                lastMessageText: lastMessageText
             ))
         }
         

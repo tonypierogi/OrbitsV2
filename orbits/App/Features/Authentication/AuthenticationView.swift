@@ -9,6 +9,7 @@ struct AuthenticationView: View {
                 .font(.largeTitle)
                 .fontWeight(.bold)
 
+            #if os(iOS)
             TextField("Email", text: $viewModel.email)
                 .keyboardType(.emailAddress)
                 .textContentType(.emailAddress)
@@ -18,6 +19,13 @@ struct AuthenticationView: View {
             SecureField("Password", text: $viewModel.password)
                 .textContentType(.password)
                 .textFieldStyle(.roundedBorder)
+            #else
+            TextField("Email", text: $viewModel.email)
+                .textFieldStyle(.roundedBorder)
+
+            SecureField("Password", text: $viewModel.password)
+                .textFieldStyle(.roundedBorder)
+            #endif
 
             if let authError = viewModel.authError {
                 Text(authError.localizedDescription)

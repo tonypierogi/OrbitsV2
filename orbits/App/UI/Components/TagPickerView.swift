@@ -1,5 +1,10 @@
 import SwiftUI
 import OrbitsKit
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 struct TagPickerView: View {
     @State private var allTags: [Tag]
@@ -66,7 +71,7 @@ struct TagPickerView: View {
                     }
                 }
                 .padding()
-                .background(Color(UIColor.systemBackground))
+                .background(systemBackground)
                 .overlay(
                     Rectangle()
                         .fill(Color.gray.opacity(0.2))
@@ -104,7 +109,7 @@ struct TagPickerView: View {
                         .padding(.horizontal)
                     }
                     .padding(.vertical, 12)
-                    .background(Color(UIColor.systemBackground))
+                    .background(systemBackground)
                     .overlay(
                         Rectangle()
                             .fill(Color.gray.opacity(0.2))
@@ -132,8 +137,11 @@ struct TagPickerView: View {
                 .listStyle(PlainListStyle())
             }
             .navigationTitle("Select Tags")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
+                #if os(iOS)
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         onCancel()
@@ -147,8 +155,31 @@ struct TagPickerView: View {
                     }
                     .fontWeight(.medium)
                 }
+                #else
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        onCancel()
+                    }
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        let selectedTags = allTags.filter { selectedTagIds.contains($0.id) }
+                        onSave(selectedTags)
+                    }
+                    .fontWeight(.medium)
+                }
+                #endif
             }
         }
+    }
+    
+    private var systemBackground: Color {
+        #if os(macOS)
+        return Color(NSColor.controlBackgroundColor)
+        #else
+        return Color(UIColor.systemBackground)
+        #endif
     }
     
     private func toggleTag(_ tag: Tag) {
@@ -229,5 +260,28 @@ struct CategoryChip: View {
                 .foregroundColor(isSelected ? .white : .primary)
                 .clipShape(Capsule())
         }
+    }
+}
+
+struct TagSelectionRow: View {
+    let tag: Tag
+    let isSelected: Bool
+    let onToggle: (Bool) -> Void
+    
+    var body: some View {
+        Button(action: { onToggle(!isSelected) }) {
+            HStack {
+                Text(tag.label)
+                    .foregroundColor(.primary)
+                
+                Spacer()
+                
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.blue)
+                }
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
     }
 }

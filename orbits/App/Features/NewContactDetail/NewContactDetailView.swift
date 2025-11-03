@@ -9,6 +9,8 @@ struct NewContactDetailView: View {
                 .foregroundStyle(.secondary)
         }
         .navigationTitle("New Contact")
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 }

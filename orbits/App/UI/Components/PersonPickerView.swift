@@ -79,7 +79,9 @@ struct PersonPickerView: View {
             }
             .searchable(text: $searchText, prompt: "Search contacts")
             .navigationTitle("Select Person")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {

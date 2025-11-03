@@ -22,6 +22,7 @@ Package.resolved
 # Logs and temp files
 *.log
 *.tmp
+**/Info.plist
 
 # Node (if you’re using JS tooling)
 node_modules/

@@ -1,4 +1,9 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 struct ContactCardSkeleton: View {
     @State private var isAnimating = false
@@ -88,11 +93,19 @@ struct ContactCardSkeleton: View {
         }
         .padding(16)
         .frame(minHeight: 80)
-        .background(Color(UIColor.secondarySystemBackground))
+        .background(secondarySystemBackground)
         .cornerRadius(16)
         .onAppear {
             isAnimating = true
         }
+    }
+    
+    private var secondarySystemBackground: Color {
+        #if os(macOS)
+        return Color(NSColor.controlBackgroundColor)
+        #else
+        return Color(UIColor.secondarySystemBackground)
+        #endif
     }
 }
 

@@ -138,6 +138,7 @@ class SyncEngine {
         struct MessageData {
             let hasUnreadMessages: Bool
             let lastMessageAt: Date?
+            let lastMessageText: String?
             let chatGuid: String
         }
         var messageDataByHandle: [String: MessageData] = [:]
@@ -158,11 +159,18 @@ class SyncEngine {
                         }
                         return existing.lastMessageAt ?? thread.lastMessageAt
                     }()
+                    // Keep the message text from the most recent chat
+                    let latestMessageText: String? = {
+                        if let e = existing.lastMessageAt, let t = thread.lastMessageAt {
+                            return e > t ? existing.lastMessageText : thread.lastMessageText
+                        }
+                        return existing.lastMessageText ?? thread.lastMessageText
+                    }()
                     // Keep the chat GUID from the chat with unread messages, or the most recent
                     let chatGuid = thread.hasUnreadMessages ? thread.chatId : existing.chatGuid
-                    messageDataByHandle[normalizedHandle] = MessageData(hasUnreadMessages: hasUnread, lastMessageAt: latestDate, chatGuid: chatGuid)
+                    messageDataByHandle[normalizedHandle] = MessageData(hasUnreadMessages: hasUnread, lastMessageAt: latestDate, lastMessageText: latestMessageText, chatGuid: chatGuid)
                 } else {
-                    messageDataByHandle[normalizedHandle] = MessageData(hasUnreadMessages: thread.hasUnreadMessages, lastMessageAt: thread.lastMessageAt, chatGuid: thread.chatId)
+                    messageDataByHandle[normalizedHandle] = MessageData(hasUnreadMessages: thread.hasUnreadMessages, lastMessageAt: thread.lastMessageAt, lastMessageText: thread.lastMessageText, chatGuid: thread.chatId)
                 }
             }
             // Group chats will be handled separately if needed
@@ -222,6 +230,7 @@ class SyncEngine {
                 orbitId: nil,
                 unreadCount: (messageData?.hasUnreadMessages ?? false) ? 1 : 0,
                 lastMessageAt: messageData?.lastMessageAt,
+                lastMessageText: messageData?.lastMessageText,
                 orbit: nil,
                 chatGuid: messageData?.chatGuid,
                 needsResponse: false,  // Will be fetched from Supabase
@@ -318,6 +327,7 @@ class SyncEngine {
                         orbitId: existingPerson.orbitId, // Preserve orbit relationship
                         unreadCount: person.unreadCount,
                         lastMessageAt: person.lastMessageAt,
+                        lastMessageText: person.lastMessageText,
                         createdAt: existingPerson.createdAt, // PRESERVE the original created_at
                         updatedAt: Date(), // Update the timestamp
                         orbit: existingPerson.orbit, // Preserve orbit object
@@ -396,6 +406,7 @@ class SyncEngine {
                         let photoAvailable: Bool
                         let unreadCount: Int
                         let lastMessageAt: Date?
+                        let lastMessageText: String?
                         let chatGuid: String?
                         let updatedAt: Date
                     }
@@ -410,6 +421,7 @@ class SyncEngine {
                             photoAvailable: person.photoAvailable,
                             unreadCount: person.unreadCount,
                             lastMessageAt: person.lastMessageAt,
+                            lastMessageText: person.lastMessageText,
                             chatGuid: person.chatGuid,
                             updatedAt: Date()
                         )

@@ -1,5 +1,10 @@
 import SwiftUI
 import OrbitsKit
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 struct AllContactsView: View {
     @StateObject private var viewModel = AllContactsViewModel()
@@ -113,6 +118,7 @@ struct AllContactsView: View {
         .navigationTitle("Contacts")
         .searchable(text: $searchText, prompt: "Search contacts")
         .toolbar {
+            #if os(iOS)
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack(spacing: 16) {
                     // Sort button
@@ -134,6 +140,29 @@ struct AllContactsView: View {
                     }
                 }
             }
+            #else
+            ToolbarItem(placement: .automatic) {
+                HStack(spacing: 16) {
+                    // Sort button
+                    Button(action: { viewModel.toggleSortOrder() }) {
+                        Image(systemName: viewModel.sortOrder == .ascending ? "arrow.up" : "arrow.down")
+                            .foregroundColor(.blue)
+                    }
+                    
+                    // Filter button
+                    Button(action: { showingFilterMenu = true }) {
+                        Image(systemName: "line.3.horizontal.decrease.circle")
+                            .foregroundColor(hasActiveFilters ? .blue : .gray)
+                    }
+                    
+                    // Settings button
+                    Button(action: { showingSettings = true }) {
+                        Image(systemName: "gear")
+                            .foregroundColor(.gray)
+                    }
+                }
+            }
+            #endif
         }
         .sheet(isPresented: $showingFilterMenu) {
             ContactsFilterView(viewModel: viewModel)
@@ -155,7 +184,11 @@ struct AllContactsView: View {
         let cleanedIdentifier = contactIdentifier.replacingOccurrences(of: "[^0-9+]", with: "", options: .regularExpression)
         
         if let url = URL(string: "sms:\(cleanedIdentifier)") {
+            #if os(iOS)
             UIApplication.shared.open(url)
+            #elseif os(macOS)
+            NSWorkspace.shared.open(url)
+            #endif
         }
     }
 }
@@ -188,8 +221,11 @@ struct ContactsFilterView: View {
                 }
             }
             .navigationTitle("Filter Contacts")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
+                #if os(iOS)
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Clear All") {
                         viewModel.clearFilters()
@@ -202,6 +238,20 @@ struct ContactsFilterView: View {
                         dismiss()
                     }
                 }
+                #else
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Clear All") {
+                        viewModel.clearFilters()
+                    }
+                    .disabled(viewModel.selectedTagIds.isEmpty)
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+                #endif
             }
         }
     }
