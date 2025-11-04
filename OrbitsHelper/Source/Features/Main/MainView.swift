@@ -4,66 +4,77 @@ struct MainView: View {
     @StateObject private var viewModel = MainViewModel()
 
     var body: some View {
-        VStack(spacing: 20) {
-            Text("Orbits Helper")
-                .font(.largeTitle)
-                .fontWeight(.bold)
-            
-            Text(viewModel.syncStatus)
-                .foregroundStyle(.secondary)
-                .font(.body)
-                .multilineTextAlignment(.center)
-                .textSelection(.enabled)
-            
-            if let permissionStatus = viewModel.permissionStatus,
-               !permissionStatus.allGranted,
-               let instructions = permissionStatus.instructions {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Required Permissions:")
-                        .font(.headline)
-                    Text(instructions)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-                .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(8)
+        NavigationSplitView {
+            // Sidebar with sync status
+            VStack(spacing: 20) {
+                Text("Orbits Helper")
+                    .font(.title2)
+                    .fontWeight(.bold)
                 
-                Button("Check Permissions") {
-                    Task {
-                        await viewModel.checkPermissions()
+                Divider()
+                
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Status")
+                        .font(.headline)
+                    
+                    Text(viewModel.syncStatus)
+                        .foregroundStyle(.secondary)
+                        .font(.caption)
+                        .multilineTextAlignment(.leading)
+                        .textSelection(.enabled)
+                    
+                    if let permissionStatus = viewModel.permissionStatus,
+                       !permissionStatus.allGranted {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Required Permissions:")
+                                .font(.caption)
+                                .fontWeight(.medium)
+                            if let instructions = permissionStatus.instructions {
+                                Text(instructions)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(8)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                    
+                    if viewModel.isSyncing {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else if viewModel.permissionStatus?.contactsAccess == true {
+                        Button("Sync Now") {
+                            viewModel.triggerSync()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    } else {
+                        Button("Check Permissions") {
+                            Task {
+                                await viewModel.checkPermissions()
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
                 }
-                .buttonStyle(.bordered)
-            }
-            
-            if viewModel.isSyncing {
-                ProgressView()
-                    .controlSize(.small)
-            } else if viewModel.permissionStatus?.contactsAccess == true {
-                Button("Sync Now") {
-                    viewModel.triggerSync()
-                }
-                .buttonStyle(.borderedProminent)
-            }
-            
-            Spacer()
-            
-            VStack(spacing: 4) {
-                Text("This app syncs your contacts to Orbits")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                .padding()
                 
                 if viewModel.permissionStatus?.fullDiskAccess == false {
                     Text("(Message sync requires Full Disk Access)")
                         .font(.caption2)
                         .foregroundStyle(.orange)
                         .textSelection(.enabled)
+                        .padding(.horizontal)
                 }
+                
+                Spacer()
             }
+            .frame(minWidth: 200)
+        } detail: {
+            ContactsListView()
         }
-        .padding()
-        .frame(width: 450, height: 400)
+        .frame(minWidth: 800, minHeight: 600)
     }
 }

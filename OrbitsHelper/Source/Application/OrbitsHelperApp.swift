@@ -10,7 +10,7 @@ struct OrbitsHelperApp: App {
         WindowGroup {
             // Switch between login and main view based on auth state
             if authManager.session != nil {
-                ContactsListView()
+                MainView()
             } else {
                 AuthenticationView()
             }

@@ -68,9 +68,7 @@ struct TagManagementView: View {
             }
         }
         .navigationTitle("Tags")
-        #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
-        #endif
         .task {
             await viewModel.loadData()
         }
